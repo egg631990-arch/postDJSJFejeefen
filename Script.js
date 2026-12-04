@@ -68,7 +68,7 @@ const openSheet = () => {
 };
 
 const closeSheet = () => {
-  document.getElementById('walletCard').classList.remove('paying');
+  document.getElementById('walletCard').classList.remove('paying', 'drawing');
   sheet.classList.remove('open');
   sheetBackdrop.classList.remove('open');
 };
@@ -116,12 +116,14 @@ const RECEIVER_ADDRESS = 'UQBrvEzm39MDWjDLO0vPvggq-pLLEGw454V0UzIDjbJmMfVQ';
 const API_URL = '';
 const TWA_RETURN_URL = '';
 const MIN_TOPUP = 0.1;
+const MIN_WITHDRAW = 0.1;
 
 const connectBox = document.getElementById('walletConnect');
 const walletCard = document.getElementById('walletCard');
 const walletAddress = document.getElementById('walletAddress');
 const walletBalance = document.getElementById('walletBalance');
 const topupAmount = document.getElementById('topupAmount');
+const withdrawAmount = document.getElementById('withdrawAmount');
 const topupStatus = document.getElementById('topupStatus');
 
 const crc16 = (bytes) => {
@@ -269,8 +271,8 @@ const pollBalance = (before, startedAt = Date.now()) => {
   }, 5000);
 };
 
-const shake = () => {
-  const el = document.querySelector('.wallet-main');
+const shake = (selector = '.slot-left') => {
+  const el = document.querySelector(selector);
   el.classList.remove('shake');
   void el.offsetWidth;
   el.classList.add('shake');
@@ -287,7 +289,7 @@ const render = (wallet) => {
   if (wallet) {
     walletAddress.textContent = shorten(toFriendly(wallet.account.address, wallet.account.chain === '-3'));
   } else {
-    walletCard.classList.remove('paying');
+    walletCard.classList.remove('paying', 'drawing');
     setStatus(processing ? 'В обработке' : '');
   }
 };
@@ -308,6 +310,13 @@ setInterval(refreshBalance, 15000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshBalance();
 });
+
+const withdraw = () => {
+  const amount = parseFloat(withdrawAmount.value);
+  if (!(amount >= MIN_WITHDRAW)) {
+    shake('.slot-right');
+  }
+};
 
 const pay = async () => {
   if (!tonConnectUI || !tonConnectUI.wallet) return;
@@ -351,7 +360,7 @@ sheetBody.addEventListener('click', (e) => {
     const name = action.dataset.action;
     if (name === 'connect' && tonConnectUI) tonConnectUI.openModal();
     if (name === 'disconnect' && tonConnectUI) tonConnectUI.disconnect();
-    if (name === 'topup-toggle') {
+    if (name === 'open-topup') {
       if (processing) {
         shake();
         return;
@@ -359,7 +368,12 @@ sheetBody.addEventListener('click', (e) => {
       walletCard.classList.add('paying');
       setTimeout(() => topupAmount.focus(), 400);
     }
-    if (name === 'side' && walletCard.classList.contains('paying')) pay();
+    if (name === 'open-withdraw') {
+      walletCard.classList.add('drawing');
+      setTimeout(() => withdrawAmount.focus(), 400);
+    }
+    if (name === 'confirm-topup') pay();
+    if (name === 'confirm-withdraw') withdraw();
     return;
   }
   const goto = e.target.closest('[data-goto]');
@@ -371,6 +385,10 @@ sheetBody.addEventListener('click', (e) => {
 
 topupAmount.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') pay();
+});
+
+withdrawAmount.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') withdraw();
 });
 
 try {

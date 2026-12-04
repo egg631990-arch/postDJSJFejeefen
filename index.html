@@ -103,27 +103,34 @@
 </div>
 <div class="wallet-amount"><span class="wallet-num" id="walletBalance">0</span> <span class="wallet-cur">GRAM</span></div>
 <div class="wallet-actions">
-<div class="wallet-main">
-<button class="wallet-btn primary wallet-topup" type="button" data-action="topup-toggle">
+<div class="slot slot-left">
+<button class="wallet-btn primary face-main" type="button" data-action="open-topup">
 <span>Пополнить</span>
 <svg class="plus-circle" viewBox="0 0 24 24">
 <circle cx="12" cy="12" r="11" fill="#ffffff"/>
 <path d="M12 7v10M7 12h10" stroke="#D97757" stroke-width="2.6" stroke-linecap="round"/>
 </svg>
 </button>
-<input class="topup-input" id="topupAmount" type="number" inputmode="decimal" min="0.1" step="any" placeholder="Сумма в TON">
+<input class="topup-input face-input" id="topupAmount" type="number" inputmode="decimal" min="0.1" step="any" placeholder="Сумма в TON">
+<button class="wallet-btn primary face-confirm" type="button" data-action="confirm-withdraw">
+<span>Вывести</span>
+</button>
 </div>
-<button class="wallet-btn wallet-side" type="button" data-action="side">
-<span class="side-a">
+<div class="slot slot-right">
+<button class="wallet-btn face-main" type="button" data-action="open-withdraw">
 <span>Вывести</span>
 <svg class="wallet-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
 <path d="M12 19V5M5 12l7-7 7 7"/>
 </svg>
-</span>
-<span class="side-b">Оплатить</span>
+</button>
+<input class="topup-input face-input" id="withdrawAmount" type="number" inputmode="decimal" min="0.1" step="any" placeholder="Сумма в TON">
+<button class="wallet-btn primary face-confirm" type="button" data-action="confirm-topup">
+<span>Оплатить</span>
 </button>
 </div>
-<div class="topup-hint">Минимум 0.1 Gram</div>
+</div>
+<div class="topup-hint hint-topup">Минимум 0.1 Gram</div>
+<div class="topup-hint hint-withdraw">Минимум 0.1 Gram · Комиссия 2%</div>
 <div class="topup-status" id="topupStatus"></div>
 </div>
 <div class="empty">

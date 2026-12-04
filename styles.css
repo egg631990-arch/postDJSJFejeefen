@@ -545,7 +545,7 @@ html, body {
   gap: 8px;
 }
 
-.wallet-main {
+.slot {
   position: relative;
   flex: 1 1 0;
   min-width: 0;
@@ -553,46 +553,33 @@ html, body {
   transition: flex-grow 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.wallet-topup {
+.slot > .face-main,
+.slot > .face-input,
+.slot > .face-confirm {
   position: absolute;
   inset: 0;
   width: 100%;
-  transition: opacity 0.3s ease;
+  height: 36px;
+  box-sizing: border-box;
+  transition: opacity 0.3s ease, transform 0.4s ease;
 }
 
-.wallet-main .topup-input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  box-sizing: border-box;
+.slot > .face-input,
+.slot > .face-confirm {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.3s ease 0.15s;
 }
 
-.wallet-side {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-  transition: flex-grow 0.45s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease;
-}
-
-.side-a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: opacity 0.25s ease, transform 0.35s ease;
-}
-
-.side-b {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
+.slot-right > .face-confirm {
   transform: translateX(14px);
-  transition: opacity 0.3s ease 0.1s, transform 0.4s ease 0.1s;
+}
+
+.slot-left > .face-confirm {
+  transform: translateX(-14px);
+}
+
+.slot > .face-input {
+  transition-delay: 0.15s;
 }
 
 .topup-hint {
@@ -603,42 +590,77 @@ html, body {
   transition: max-height 0.4s ease, margin-top 0.4s ease, opacity 0.3s ease;
 }
 
-.wallet-card.paying .wallet-main {
+.wallet-card.paying .slot-left {
   flex-grow: 2.4;
 }
 
-.wallet-card.paying .wallet-topup {
+.wallet-card.paying .slot-left > .face-main,
+.wallet-card.paying .slot-right > .face-main {
   opacity: 0;
   pointer-events: none;
-}
-
-.wallet-card.paying .wallet-main .topup-input {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.wallet-card.paying .wallet-side {
-  background-color: #D97757;
-}
-
-.wallet-card.paying .wallet-side::before {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, 0) 65%, rgba(255, 255, 255, 0.6));
-}
-
-.wallet-card.paying .side-a {
-  opacity: 0;
   transform: translateX(-14px);
 }
 
-.wallet-card.paying .side-b {
+.wallet-card.paying .slot-left > .face-input,
+.wallet-card.paying .slot-right > .face-confirm {
   opacity: 1;
+  pointer-events: auto;
   transform: none;
 }
 
-.wallet-card.paying .topup-hint {
+.wallet-card.drawing .slot-right {
+  flex-grow: 2.4;
+}
+
+.wallet-card.drawing .slot-left > .face-main,
+.wallet-card.drawing .slot-right > .face-main {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(14px);
+}
+
+.wallet-card.drawing .slot-right > .face-input,
+.wallet-card.drawing .slot-left > .face-confirm {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.wallet-card.paying .hint-topup,
+.wallet-card.drawing .hint-withdraw {
   max-height: 24px;
   margin-top: 6px;
   opacity: 1;
+}
+
+.sheet-handle {
+  height: 44px;
+  margin-bottom: -8px;
+}
+
+.sheet-handle::before {
+  content: "";
+  position: absolute;
+  top: -28px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+button:focus {
+  outline: none;
 }
 
 @keyframes shake {
