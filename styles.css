@@ -55,6 +55,6 @@ html, body {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #2a2a2a;
+  background: #2a2a2a center / cover no-repeat;
   flex-shrink: 0;
 }
