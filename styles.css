@@ -539,3 +539,104 @@ html, body {
   font-size: 13px;
   font-weight: 600;
 }
+
+.wallet-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.wallet-main {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 36px;
+  transition: flex-grow 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.wallet-topup {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  transition: opacity 0.3s ease;
+}
+
+.wallet-main .topup-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  box-sizing: border-box;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease 0.15s;
+}
+
+.wallet-side {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  transition: flex-grow 0.45s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease;
+}
+
+.side-a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.25s ease, transform 0.35s ease;
+}
+
+.side-b {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: translateX(14px);
+  transition: opacity 0.3s ease 0.1s, transform 0.4s ease 0.1s;
+}
+
+.topup-hint {
+  max-height: 0;
+  margin-top: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 0.4s ease, margin-top 0.4s ease, opacity 0.3s ease;
+}
+
+.wallet-card.paying .wallet-main {
+  flex-grow: 2.4;
+}
+
+.wallet-card.paying .wallet-topup {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wallet-card.paying .wallet-main .topup-input {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.wallet-card.paying .wallet-side {
+  background-color: #D97757;
+}
+
+.wallet-card.paying .wallet-side::before {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, 0) 65%, rgba(255, 255, 255, 0.6));
+}
+
+.wallet-card.paying .side-a {
+  opacity: 0;
+  transform: translateX(-14px);
+}
+
+.wallet-card.paying .side-b {
+  opacity: 1;
+  transform: none;
+}
+
+.wallet-card.paying .topup-hint {
+  max-height: 24px;
+  margin-top: 6px;
+  opacity: 1;
+}

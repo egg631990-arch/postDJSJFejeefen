@@ -68,6 +68,7 @@ const openSheet = () => {
 };
 
 const closeSheet = () => {
+  document.getElementById('walletCard').classList.remove('paying');
   sheet.classList.remove('open');
   sheetBackdrop.classList.remove('open');
 };
@@ -120,7 +121,6 @@ const connectBox = document.getElementById('walletConnect');
 const walletCard = document.getElementById('walletCard');
 const walletAddress = document.getElementById('walletAddress');
 const walletBalance = document.getElementById('walletBalance');
-const topup = document.getElementById('topup');
 const topupAmount = document.getElementById('topupAmount');
 const topupStatus = document.getElementById('topupStatus');
 
@@ -174,14 +174,65 @@ const setBalance = (value) => {
   document.querySelector('.balance-text').textContent = `${text} GRAM`;
 };
 
+const decodeComment = (msg) => {
+  if (msg.message) return msg.message;
+  if (msg.msg_data && msg.msg_data.text) {
+    try {
+      const raw = atob(msg.msg_data.text);
+      return new TextDecoder().decode(Uint8Array.from(raw, (c) => c.charCodeAt(0)));
+    } catch (e) {
+      return '';
+    }
+  }
+  return '';
+};
+
+const fetchChainBalance = async (userId) => {
+  let total = 0;
+  let lt = '';
+  let hash = '';
+  const seen = new Set();
+  for (let page = 0; page < 10; page++) {
+    const query = `address=${encodeURIComponent(RECEIVER_ADDRESS)}&limit=100${lt ? `&lt=${lt}&hash=${encodeURIComponent(hash)}` : ''}`;
+    const res = await fetch(`https://toncenter.com/api/v2/getTransactions?${query}`);
+    const data = await res.json();
+    if (!data.ok || !Array.isArray(data.result)) return null;
+    let added = 0;
+    for (const tx of data.result) {
+      const id = tx.transaction_id.hash;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      added++;
+      const msg = tx.in_msg;
+      if (!msg || !msg.source) continue;
+      const match = /^topup:(\d+)(?::[A-Za-z0-9]+)?$/.exec(decodeComment(msg).trim());
+      if (match && match[1] === String(userId)) total += Number(msg.value) || 0;
+    }
+    if (data.result.length < 100 || added === 0) break;
+    const last = data.result[data.result.length - 1].transaction_id;
+    lt = last.lt;
+    hash = last.hash;
+    await new Promise((r) => setTimeout(r, 1100));
+  }
+  return total / 1e9;
+};
+
 const refreshBalance = async () => {
   try {
-    const res = await fetch(`${API_URL}/api/balance`, {
-      headers: { 'X-Telegram-Init-Data': tg ? tg.initData : '' }
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    setBalance(data.balance);
+    if (API_URL) {
+      const res = await fetch(`${API_URL}/api/balance`, {
+        headers: { 'X-Telegram-Init-Data': tg ? tg.initData : '' }
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      setBalance(data.balance);
+      return currentBalance;
+    }
+    const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+    if (!user) return null;
+    const value = await fetchChainBalance(user.id);
+    if (value === null) return null;
+    setBalance(value);
     return currentBalance;
   } catch (e) {
     return null;
@@ -203,7 +254,7 @@ const render = (wallet) => {
   if (wallet) {
     walletAddress.textContent = shorten(toFriendly(wallet.account.address, wallet.account.chain === '-3'));
   } else {
-    topup.hidden = true;
+    walletCard.classList.remove('paying');
     setStatus('');
   }
 };
@@ -250,6 +301,7 @@ const pay = async () => {
       ]
     });
     topupAmount.value = '';
+    walletCard.classList.remove('paying');
     setStatus(`Платёж отправлен. ID пополнения: ${depositId}. Баланс обновится после подтверждения`);
     pollBalance(currentBalance);
   } catch (e) {
@@ -263,8 +315,11 @@ sheetBody.addEventListener('click', (e) => {
     const name = action.dataset.action;
     if (name === 'connect' && tonConnectUI) tonConnectUI.openModal();
     if (name === 'disconnect' && tonConnectUI) tonConnectUI.disconnect();
-    if (name === 'topup-toggle') topup.hidden = !topup.hidden;
-    if (name === 'topup-pay') pay();
+    if (name === 'topup-toggle') {
+      walletCard.classList.add('paying');
+      setTimeout(() => topupAmount.focus(), 400);
+    }
+    if (name === 'side' && walletCard.classList.contains('paying')) pay();
     return;
   }
   const goto = e.target.closest('[data-goto]');
@@ -272,4 +327,8 @@ sheetBody.addEventListener('click', (e) => {
     closeSheet();
     openPage(goto.dataset.goto);
   }
+});
+
+topupAmount.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') pay();
 });

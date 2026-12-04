@@ -103,29 +103,27 @@
 </div>
 <div class="wallet-amount"><span class="wallet-num" id="walletBalance">0</span> <span class="wallet-cur">GRAM</span></div>
 <div class="wallet-actions">
-<button class="wallet-btn primary" type="button" data-action="topup-toggle">
+<div class="wallet-main">
+<button class="wallet-btn primary wallet-topup" type="button" data-action="topup-toggle">
 <span>Пополнить</span>
 <svg class="plus-circle" viewBox="0 0 24 24">
 <circle cx="12" cy="12" r="11" fill="#ffffff"/>
 <path d="M12 7v10M7 12h10" stroke="#D97757" stroke-width="2.6" stroke-linecap="round"/>
 </svg>
 </button>
-<button class="wallet-btn" type="button">
+<input class="topup-input" id="topupAmount" type="number" inputmode="decimal" min="0.1" step="any" placeholder="Сумма в TON">
+</div>
+<button class="wallet-btn wallet-side" type="button" data-action="side">
+<span class="side-a">
 <span>Вывести</span>
 <svg class="wallet-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
 <path d="M12 19V5M5 12l7-7 7 7"/>
 </svg>
-</button>
-</div>
-<div id="topup" hidden>
-<div class="topup">
-<input class="topup-input" id="topupAmount" type="number" inputmode="decimal" min="0.1" step="any" placeholder="Сумма в TON">
-<button class="wallet-btn primary" type="button" data-action="topup-pay">
-<span>Оплатить</span>
+</span>
+<span class="side-b">Оплатить</span>
 </button>
 </div>
 <div class="topup-hint">Минимум 0.1 Gram</div>
-</div>
 <div class="topup-status" id="topupStatus"></div>
 </div>
 <div class="empty">
