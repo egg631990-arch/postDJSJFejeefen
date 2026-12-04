@@ -239,13 +239,46 @@ const refreshBalance = async () => {
   }
 };
 
-const pollBalance = (before) => {
-  let tries = 0;
-  const timer = setInterval(async () => {
-    tries++;
+let processing = false;
+let pollTimer = null;
+
+const setProcessing = (on) => {
+  processing = on;
+  setStatus(on ? 'В обработке' : '');
+};
+
+const pollBalance = (before, startedAt = Date.now()) => {
+  clearInterval(pollTimer);
+  setProcessing(true);
+  try {
+    localStorage.setItem('pendingTopup', JSON.stringify({ before, startedAt }));
+  } catch (e) {
+    return;
+  }
+  pollTimer = setInterval(async () => {
     const value = await refreshBalance();
-    if ((value !== null && value > before) || tries >= 120) clearInterval(timer);
+    if ((value !== null && value > before) || Date.now() - startedAt > 600000) {
+      clearInterval(pollTimer);
+      setProcessing(false);
+      try {
+        localStorage.removeItem('pendingTopup');
+      } catch (e) {
+        return;
+      }
+    }
   }, 5000);
+};
+
+const shake = () => {
+  const el = document.querySelector('.wallet-main');
+  el.classList.remove('shake');
+  void el.offsetWidth;
+  el.classList.add('shake');
+  if (tg && tg.HapticFeedback) {
+    tg.HapticFeedback.notificationOccurred('error');
+  } else if (navigator.vibrate) {
+    navigator.vibrate(120);
+  }
 };
 
 const render = (wallet) => {
@@ -255,7 +288,7 @@ const render = (wallet) => {
     walletAddress.textContent = shorten(toFriendly(wallet.account.address, wallet.account.chain === '-3'));
   } else {
     walletCard.classList.remove('paying');
-    setStatus('');
+    setStatus(processing ? 'В обработке' : '');
   }
 };
 
@@ -278,13 +311,17 @@ document.addEventListener('visibilitychange', () => {
 
 const pay = async () => {
   if (!tonConnectUI || !tonConnectUI.wallet) return;
+  if (processing) {
+    shake();
+    return;
+  }
   if (!RECEIVER_ADDRESS) {
     setStatus('Не указан адрес получателя');
     return;
   }
   const amount = parseFloat(topupAmount.value);
   if (!(amount >= MIN_TOPUP)) {
-    setStatus('Минимум 0.1 Gram');
+    shake();
     return;
   }
   const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
@@ -302,7 +339,6 @@ const pay = async () => {
     });
     topupAmount.value = '';
     walletCard.classList.remove('paying');
-    setStatus(`Платёж отправлен. ID пополнения: ${depositId}. Баланс обновится после подтверждения`);
     pollBalance(currentBalance);
   } catch (e) {
     setStatus('Платёж отменён');
@@ -316,6 +352,10 @@ sheetBody.addEventListener('click', (e) => {
     if (name === 'connect' && tonConnectUI) tonConnectUI.openModal();
     if (name === 'disconnect' && tonConnectUI) tonConnectUI.disconnect();
     if (name === 'topup-toggle') {
+      if (processing) {
+        shake();
+        return;
+      }
       walletCard.classList.add('paying');
       setTimeout(() => topupAmount.focus(), 400);
     }
@@ -332,3 +372,12 @@ sheetBody.addEventListener('click', (e) => {
 topupAmount.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') pay();
 });
+
+try {
+  const pending = JSON.parse(localStorage.getItem('pendingTopup'));
+  if (pending && Date.now() - pending.startedAt < 600000) {
+    pollBalance(pending.before, pending.startedAt);
+  }
+} catch (e) {
+  localStorage.removeItem('pendingTopup');
+}
