@@ -113,7 +113,7 @@ handle.addEventListener('pointercancel', endDrag);
 
 
 const RECEIVER_ADDRESS = 'UQBrvEzm39MDWjDLO0vPvggq-pLLEGw454V0UzIDjbJmMfVQ';
-const API_URL = '';
+const API_URL = 'https://post-server-1-iv2n.onrender.com';
 const TWA_RETURN_URL = '';
 const MIN_TOPUP = 0.1;
 const MIN_WITHDRAW = 0.1;
