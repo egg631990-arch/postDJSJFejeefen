@@ -21,3 +21,249 @@ if (tg) {
 } else {
   stopSkeleton();
 }
+
+const view = document.getElementById('view');
+const nav = document.getElementById('nav');
+const tabs = Array.from(nav.querySelectorAll('.nav-tab'));
+const cache = { market: view.innerHTML };
+let current = 'market';
+let token = 0;
+
+const loadPage = async (name) => {
+  if (cache[name] === undefined) {
+    try {
+      const res = await fetch(`${name}.html`);
+      cache[name] = res.ok ? await res.text() : '';
+    } catch (e) {
+      cache[name] = '';
+    }
+  }
+  return cache[name];
+};
+
+const openPage = async (name) => {
+  if (name === current) return;
+  current = name;
+  const id = ++token;
+  const index = tabs.findIndex((t) => t.dataset.page === name);
+  nav.style.setProperty('--i', index);
+  tabs.forEach((t) => t.classList.toggle('active', t.dataset.page === name));
+  view.classList.add('hide');
+  const [html] = await Promise.all([loadPage(name), new Promise((r) => setTimeout(r, 180))]);
+  if (id !== token) return;
+  view.innerHTML = html;
+  view.classList.remove('hide');
+};
+
+tabs.forEach((t) => t.addEventListener('click', () => openPage(t.dataset.page)));
+
+
+const sheet = document.getElementById('sheet');
+const sheetBackdrop = document.getElementById('sheetBackdrop');
+const sheetBody = document.getElementById('sheetBody');
+const openSheet = () => {
+  refreshBalance();
+  sheet.classList.add('open');
+  sheetBackdrop.classList.add('open');
+};
+
+const closeSheet = () => {
+  sheet.classList.remove('open');
+  sheetBackdrop.classList.remove('open');
+};
+
+document.querySelector('.balance').addEventListener('click', openSheet);
+sheetBackdrop.addEventListener('click', closeSheet);
+
+const handle = document.getElementById('sheetClose');
+let startY = 0;
+let dragY = 0;
+let dragging = false;
+
+handle.addEventListener('pointerdown', (e) => {
+  dragging = true;
+  startY = e.clientY;
+  dragY = 0;
+  handle.setPointerCapture(e.pointerId);
+  sheet.classList.add('dragging');
+  sheetBackdrop.classList.add('dragging');
+});
+
+handle.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  dragY = Math.max(0, e.clientY - startY);
+  sheet.style.transform = `translateY(${dragY}px)`;
+  sheetBackdrop.style.opacity = Math.max(0, 1 - dragY / sheet.offsetHeight);
+});
+
+const endDrag = () => {
+  if (!dragging) return;
+  dragging = false;
+  const shouldClose = dragY > 100 || dragY < 6;
+  sheet.classList.remove('dragging');
+  sheetBackdrop.classList.remove('dragging');
+  sheet.style.transform = '';
+  sheetBackdrop.style.opacity = '';
+  if (shouldClose) closeSheet();
+};
+
+handle.addEventListener('pointerup', endDrag);
+handle.addEventListener('pointercancel', endDrag);
+
+
+const RECEIVER_ADDRESS = 'UQBrvEzm39MDWjDLO0vPvggq-pLLEGw454V0UzIDjbJmMfVQ';
+const API_URL = '';
+const TWA_RETURN_URL = '';
+
+const connectBox = document.getElementById('walletConnect');
+const walletCard = document.getElementById('walletCard');
+const walletAddress = document.getElementById('walletAddress');
+const walletBalance = document.getElementById('walletBalance');
+const topup = document.getElementById('topup');
+const topupAmount = document.getElementById('topupAmount');
+const topupStatus = document.getElementById('topupStatus');
+
+const crc16 = (bytes) => {
+  let crc = 0;
+  for (const byte of bytes) {
+    crc ^= byte << 8;
+    for (let i = 0; i < 8; i++) {
+      crc = crc & 0x8000 ? (crc << 1) ^ 0x1021 : crc << 1;
+      crc &= 0xffff;
+    }
+  }
+  return crc;
+};
+
+const toFriendly = (raw, testOnly) => {
+  const [workchain, hex] = raw.split(':');
+  const bytes = new Uint8Array(36);
+  bytes[0] = testOnly ? 0xd1 : 0x51;
+  bytes[1] = parseInt(workchain, 10) & 0xff;
+  for (let i = 0; i < 32; i++) {
+    bytes[2 + i] = parseInt(hex.substr(i * 2, 2), 16);
+  }
+  const crc = crc16(bytes.subarray(0, 34));
+  bytes[34] = crc >> 8;
+  bytes[35] = crc & 0xff;
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_');
+};
+
+const shorten = (address) => `${address.slice(0, 4)}...${address.slice(-4)}`;
+
+const commentPayload = (text) => {
+  const body = new TextEncoder().encode(text);
+  const data = new Uint8Array(4 + body.length);
+  data.set(body, 4);
+  const cell = [0, data.length * 2, ...data];
+  const bytes = [0xb5, 0xee, 0x9c, 0x72, 0x01, 0x01, 0x01, 0x01, 0x00, cell.length, 0x00, ...cell];
+  return btoa(String.fromCharCode(...bytes));
+};
+
+const setStatus = (text) => {
+  topupStatus.textContent = text;
+};
+
+let currentBalance = 0;
+
+const setBalance = (value) => {
+  currentBalance = Number(value) || 0;
+  const text = String(parseFloat(currentBalance.toFixed(4)));
+  walletBalance.textContent = text;
+  document.querySelector('.balance-text').textContent = `${text} GRAM`;
+};
+
+const refreshBalance = async () => {
+  try {
+    const res = await fetch(`${API_URL}/api/balance`, {
+      headers: { 'X-Telegram-Init-Data': tg ? tg.initData : '' }
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    setBalance(data.balance);
+    return currentBalance;
+  } catch (e) {
+    return null;
+  }
+};
+
+const pollBalance = (before) => {
+  let tries = 0;
+  const timer = setInterval(async () => {
+    tries++;
+    const value = await refreshBalance();
+    if ((value !== null && value > before) || tries >= 36) clearInterval(timer);
+  }, 5000);
+};
+
+const render = (wallet) => {
+  connectBox.hidden = !!wallet;
+  walletCard.hidden = !wallet;
+  if (wallet) {
+    walletAddress.textContent = shorten(toFriendly(wallet.account.address, wallet.account.chain === '-3'));
+  } else {
+    topup.hidden = true;
+    setStatus('');
+  }
+};
+
+let tonConnectUI = null;
+
+if (window.TON_CONNECT_UI) {
+  tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
+    manifestUrl: new URL('tonconnect-manifest.json', location.href).href,
+    ...(TWA_RETURN_URL ? { actionsConfiguration: { twaReturnUrl: TWA_RETURN_URL } } : {})
+  });
+  tonConnectUI.onStatusChange(render);
+}
+
+render(tonConnectUI ? tonConnectUI.wallet : null);
+refreshBalance();
+
+const pay = async () => {
+  if (!tonConnectUI || !tonConnectUI.wallet) return;
+  if (!RECEIVER_ADDRESS) {
+    setStatus('Не указан адрес получателя');
+    return;
+  }
+  const amount = parseFloat(topupAmount.value);
+  if (!(amount > 0)) {
+    setStatus('Введите сумму');
+    return;
+  }
+  const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+  try {
+    await tonConnectUI.sendTransaction({
+      validUntil: Math.floor(Date.now() / 1000) + 600,
+      messages: [
+        {
+          address: RECEIVER_ADDRESS,
+          amount: String(Math.round(amount * 1e9)),
+          payload: commentPayload(`topup:${user ? user.id : 'guest'}`)
+        }
+      ]
+    });
+    topupAmount.value = '';
+    setStatus('Платёж отправлен, баланс обновится после подтверждения');
+    pollBalance(currentBalance);
+  } catch (e) {
+    setStatus('Платёж отменён');
+  }
+};
+
+sheetBody.addEventListener('click', (e) => {
+  const action = e.target.closest('[data-action]');
+  if (action) {
+    const name = action.dataset.action;
+    if (name === 'connect' && tonConnectUI) tonConnectUI.openModal();
+    if (name === 'disconnect' && tonConnectUI) tonConnectUI.disconnect();
+    if (name === 'topup-toggle') topup.hidden = !topup.hidden;
+    if (name === 'topup-pay') pay();
+    return;
+  }
+  const goto = e.target.closest('[data-goto]');
+  if (goto) {
+    closeSheet();
+    openPage(goto.dataset.goto);
+  }
+});
