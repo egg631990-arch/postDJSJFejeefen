@@ -114,6 +114,7 @@ handle.addEventListener('pointercancel', endDrag);
 const RECEIVER_ADDRESS = 'UQBrvEzm39MDWjDLO0vPvggq-pLLEGw454V0UzIDjbJmMfVQ';
 const API_URL = '';
 const TWA_RETURN_URL = '';
+const MIN_TOPUP = 0.1;
 
 const connectBox = document.getElementById('walletConnect');
 const walletCard = document.getElementById('walletCard');
@@ -192,7 +193,7 @@ const pollBalance = (before) => {
   const timer = setInterval(async () => {
     tries++;
     const value = await refreshBalance();
-    if ((value !== null && value > before) || tries >= 36) clearInterval(timer);
+    if ((value !== null && value > before) || tries >= 120) clearInterval(timer);
   }, 5000);
 };
 
@@ -219,6 +220,10 @@ if (window.TON_CONNECT_UI) {
 
 render(tonConnectUI ? tonConnectUI.wallet : null);
 refreshBalance();
+setInterval(refreshBalance, 15000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshBalance();
+});
 
 const pay = async () => {
   if (!tonConnectUI || !tonConnectUI.wallet) return;
@@ -227,11 +232,12 @@ const pay = async () => {
     return;
   }
   const amount = parseFloat(topupAmount.value);
-  if (!(amount > 0)) {
-    setStatus('Введите сумму');
+  if (!(amount >= MIN_TOPUP)) {
+    setStatus('Минимум 0.1 Gram');
     return;
   }
   const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+  const depositId = Date.now().toString(36).toUpperCase().slice(-5) + Math.random().toString(36).slice(2, 5).toUpperCase();
   try {
     await tonConnectUI.sendTransaction({
       validUntil: Math.floor(Date.now() / 1000) + 600,
@@ -239,12 +245,12 @@ const pay = async () => {
         {
           address: RECEIVER_ADDRESS,
           amount: String(Math.round(amount * 1e9)),
-          payload: commentPayload(`topup:${user ? user.id : 'guest'}`)
+          payload: commentPayload(`topup:${user ? user.id : 0}:${depositId}`)
         }
       ]
     });
     topupAmount.value = '';
-    setStatus('Платёж отправлен, баланс обновится после подтверждения');
+    setStatus(`Платёж отправлен. ID пополнения: ${depositId}. Баланс обновится после подтверждения`);
     pollBalance(currentBalance);
   } catch (e) {
     setStatus('Платёж отменён');

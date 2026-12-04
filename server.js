@@ -16,13 +16,15 @@ if (!BOT_TOKEN) {
   process.exit(1);
 }
 
-let db = { balances: {}, processed: [] };
+let db = { balances: {}, processed: [], deposits: [] };
 
 try {
   db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
 } catch (e) {
-  db = { balances: {}, processed: [] };
+  db = { balances: {}, processed: [], deposits: [] };
 }
+
+db.deposits = db.deposits || [];
 
 const processed = new Set(db.processed);
 
@@ -73,11 +75,12 @@ const checkDeposits = async () => {
       changed = true;
       if (!msg || !msg.source) continue;
       const comment = msg.message || (msg.msg_data && msg.msg_data.text ? Buffer.from(msg.msg_data.text, 'base64').toString('utf8') : '');
-      const match = /^topup:(\d+)$/.exec(comment.trim());
+      const match = /^topup:(\d+)(?::([A-Za-z0-9]+))?$/.exec(comment.trim());
       const value = Number(msg.value);
       if (!match || !(value > 0)) continue;
       const id = match[1];
       db.balances[id] = (db.balances[id] || 0) + value * RATE;
+      db.deposits.push({ depositId: match[2] || null, user: id, amount: value / 1e9, hash, time: new Date().toISOString() });
     }
     if (changed) saveDb();
   } catch (e) {

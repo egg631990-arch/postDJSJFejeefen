@@ -531,3 +531,11 @@ html, body {
 .topup-status:empty {
   display: none;
 }
+
+.topup-hint {
+  margin-top: 6px;
+  padding-left: 14px;
+  color: #6f6f6f;
+  font-size: 13px;
+  font-weight: 600;
+}

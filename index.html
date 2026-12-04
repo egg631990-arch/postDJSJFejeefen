@@ -117,11 +117,14 @@
 </svg>
 </button>
 </div>
-<div class="topup" id="topup" hidden>
-<input class="topup-input" id="topupAmount" type="number" inputmode="decimal" min="0" step="any" placeholder="Сумма в TON">
+<div id="topup" hidden>
+<div class="topup">
+<input class="topup-input" id="topupAmount" type="number" inputmode="decimal" min="0.1" step="any" placeholder="Сумма в TON">
 <button class="wallet-btn primary" type="button" data-action="topup-pay">
 <span>Оплатить</span>
 </button>
+</div>
+<div class="topup-hint">Минимум 0.1 Gram</div>
 </div>
 <div class="topup-status" id="topupStatus"></div>
 </div>
