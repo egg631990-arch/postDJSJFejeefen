@@ -57,6 +57,13 @@ const openPage = async (name) => {
 
 tabs.forEach((t) => t.addEventListener('click', () => openPage(t.dataset.page)));
 
+view.addEventListener('click', (e) => {
+  const sort = e.target.closest('.sort');
+  if (!sort) return;
+  sort.classList.toggle('desc');
+  sort.querySelector('.filter-text').textContent = sort.classList.contains('desc') ? 'Дорогие' : 'Дешевые';
+});
+
 
 const sheet = document.getElementById('sheet');
 const sheetBackdrop = document.getElementById('sheetBackdrop');
@@ -113,7 +120,7 @@ handle.addEventListener('pointercancel', endDrag);
 
 
 const RECEIVER_ADDRESS = 'UQBrvEzm39MDWjDLO0vPvggq-pLLEGw454V0UzIDjbJmMfVQ';
-const API_URL = 'https://post-server-1-iv2n.onrender.com';
+const API_URL = '';
 const TWA_RETURN_URL = '';
 const MIN_TOPUP = 0.1;
 const MIN_WITHDRAW = 0.1;
