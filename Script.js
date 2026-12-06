@@ -25,7 +25,31 @@ if (tg) {
 const view = document.getElementById('view');
 const nav = document.getElementById('nav');
 const tabs = Array.from(nav.querySelectorAll('.nav-tab'));
+const grid = view.querySelector('.grid');
+
+if (grid) {
+  const cards = Array.from(grid.children);
+  for (let i = cards.length - 1; i > 0; i--) {
+    const k = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[k]] = [cards[k], cards[i]];
+  }
+  cards.forEach((card) => grid.appendChild(card));
+}
+
 const cache = { market: view.innerHTML };
+
+const initCards = () => {
+  view.querySelectorAll('.card.loading').forEach((card) => {
+    const img = card.querySelector('img');
+    const done = () => card.classList.remove('loading');
+    if (img.complete && img.naturalWidth) {
+      done();
+    } else {
+      img.addEventListener('load', done);
+      img.addEventListener('error', done);
+    }
+  });
+};
 let current = 'market';
 let token = 0;
 
@@ -52,10 +76,29 @@ const openPage = async (name) => {
   const [html] = await Promise.all([loadPage(name), new Promise((r) => setTimeout(r, 180))]);
   if (id !== token) return;
   view.innerHTML = html;
+  initCards();
   view.classList.remove('hide');
 };
 
 tabs.forEach((t) => t.addEventListener('click', () => openPage(t.dataset.page)));
+
+initCards();
+
+let lastY = Math.max(0, window.scrollY);
+document.body.classList.toggle('at-top', lastY < 10);
+
+window.addEventListener('scroll', () => {
+  const y = Math.max(0, window.scrollY);
+  document.body.classList.toggle('at-top', y < 10);
+  const delta = y - lastY;
+  if (Math.abs(delta) < 6) return;
+  document.body.classList.toggle('nav-hidden', delta > 0 && y > 60);
+  lastY = y;
+}, { passive: true });
+
+document.getElementById('scrollTop').addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
 
 view.addEventListener('click', (e) => {
   const sort = e.target.closest('.sort');
